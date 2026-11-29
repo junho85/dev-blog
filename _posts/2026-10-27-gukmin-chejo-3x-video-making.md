@@ -19,6 +19,8 @@ image: /assets/images/2026-10-27-gukmin-chejo-thumbnail.jpg
 *완성본. 1회는 학교 운동장, 2회는 잔디밭(손과 발의 자취), 3회는 해변(뼈대 모습)에서 합니다.*
 
 > 위 영상은 이 글을 쓴 뒤 사람을 다섯으로 늘리고(남녀를 섞었습니다) 조명을 바꾼 새 판입니다. 글의 설명과 그림은 세 사람이던 첫 판 기준입니다. 첫 판은 [여기](https://youtu.be/lokzQ_UGkvU)에서 볼 수 있습니다.
+>
+> 캐릭터를 체육복 학생 다섯 명으로 바꾼 [v3 영상](https://youtu.be/AbS1YYelVdk)도 올렸습니다. 바뀐 내용은 [국민체조 영상 v3 글](/2026/11/30/gukmin-chejo-v3-students.html)에 정리했습니다.
 {: .prompt-info }
 
 캐릭터 동작은 키프레임을 손으로 하나하나 찍어 만들지 않았습니다. **참고 영상에서 사람의 관절 위치를 뽑아 캐릭터에 옮기고**, 데이터가 틀린 곳만 구령에 맞춰 직접 짰습니다. 코드는 Claude Code가 쓰고, 저는 확인 페이지에서 동작을 보며 "뜀뛰기 할 때 무릎이 쫙 펴질 정도로 차야 한다"처럼 말로 지적했습니다.
@@ -183,6 +185,7 @@ _3회차 뜀뛰기. 왼쪽은 고치기 전(작은 화면이 반쯤 비친다), 
 ## 참고 자료 {#references}
 
 - [완성본 - 국민체조 연속 3회 따라하기](https://youtu.be/nqn6Mknnskw)
+- [v3 - 체육복 학생 캐릭터 판](https://youtu.be/AbS1YYelVdk), [v3 글](/2026/11/30/gukmin-chejo-v3-students.html)
 - [첫 판(세 사람) - 국민체조 연속 3회 따라하기](https://youtu.be/lokzQ_UGkvU)
 - [대한체육회 국민체조 교육용 영상](https://www.youtube.com/watch?v=h66Ua2mYbRk)
 - [HyperFrames](https://hyperframes.heygen.com/)
