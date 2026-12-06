@@ -81,6 +81,188 @@ Ollama 로컬 REST API(`/api/chat`)로 7가지 항목을 실행해 속도와 품
 
 병렬 툴 콜링 테스트에서는 `get_weather`, `calculate`, `search_calendar` 3개 도구를 넘기고 "판교 현재 날씨(섭씨)와 2026년 12월 7일 일정을 같이 조회해 줘"라고 요청했습니다. 1.39초 만에 `get_weather(city="판교", unit="celsius")`와 `search_calendar(date="2026-12-07")` 두 함수를 정확히 병렬 호출했습니다.
 
+### 테스트별 품질 판단과 실제 출력 원문 {#benchmark-outputs}
+
+실제 출력 원문을 기준으로 본 각 항목의 품질 판단은 다음과 같습니다.
+
+- **한국어 설명**: 문장이 자연스럽고 MoE의 "활성 메모리 절약 대 상주 메모리 증가" 트레이드오프를 정확히 짚었습니다. 다만 "4줄 이내" 제약을 넘겼고, `확보,별도의` 같은 띄어쓰기 누락과 `총 400B+`처럼 Qwen4-35B와 무관한 임의 예시가 섞였습니다.
+- **Python LRU 캐시 코딩**: `__slots__`와 `head`, `tail` sentinel 노드를 활용해 경계 조건 분기 없이 깔끔한 O(1) 코드를 한 번에 작성했습니다. 엣지 케이스 처리와 가독성 모두 바로 써도 무리가 없는 수준입니다.
+- **기사/건달 논리 추론**: 조건이 부족한 함정 문제를 억지로 찍지 않고, A만 확정되며 B는 두 경우 모두 성립한다는 점을 3가지 세계 표로 정확히 증명했습니다. 다만 5,070토큰(약 70초)을 사용해 단순 퍼즐 대비 사고 길이가 긴 편입니다.
+- **병렬 툴 콜링**: 불필요한 `calculate`는 배제하고 `get_weather`와 `search_calendar` 두 함수만 정확한 스키마와 인자(`판교`, `celsius`, `2026-12-07`)로 1.39초 만에 동시 호출했습니다.
+- **32K 긴 컨텍스트 니들 검색**: 24,687토큰 문서 정중앙에 숨긴 코드명, 담당자, 내선 번호를 누락이나 환각 없이 정확히 추출했습니다.
+
+아래 항목을 펼치면 모델이 실제로 생성한 응답 원문을 그대로 확인할 수 있습니다.
+
+<details markdown="1">
+<summary><strong>1. 한국어 설명 (think=false, 281토큰, 75.0 tok/s)</strong></summary>
+
+**프롬프트**: `Qwen4의 N-gram 임베딩 테이블과 MoE 구조가 로컬 실행 메모리 효율에 어떤 장단점을 주는지 한국어로 4줄 이내로 핵심만 설명해줘.`
+
+**모델 출력 원문**:
+
+> **장점:**
+> - **MoE**: 전체 파라미터 중 일부 전문가(Expert)만 활성화하여, 추론 시 실제 연산·메모리 사용량을 대폭 절감. 총 파라미터가 커도 활성 메모리는 효율적.
+> - **N-gram 임베딩 테이블**: 룩업 기반이라 추가 연산 없이 문맥 임베딩을 확보,별도의 인코더 계산 비용을 줄일 수 있음.
+>
+> **단점:**
+> - **MoE**: 모든 전문가 가중치를 VRAM에 상주시켜야 하므로, **총 모델 메모리(디스크/VRAM 상주량)는 매우 커짐**. 예: 총 400B+ 파라미터 전부 로드 필요 → 소비급 GPU에서는 불가.
+> - **N-gram 테이블**: 테이블 크기가 어휘·N-gram 범위에 따라 빠르게 팽창할 수 있어, **임베딩 자체의 메모리 오버헤드**가 무시 못 할 수준.
+>
+> **요약**: MoE는 "활성 메모리"는 절약하지만 "상주 메모리"는 크고, N-gram 테이블은 룩업 효율과 별개로 테이블 크기가 메모리 부담의 핵심 변수입니다.
+
+</details>
+
+<details markdown="1">
+<summary><strong>2. Python LRU 캐시 코딩 (think=false, 73.4 tok/s)</strong></summary>
+
+**프롬프트**: `Python으로 LRU 캐시를 OrderedDict 없이 이중 연결 리스트와 딕셔너리만으로 O(1) get/put 구현하고, 핵심 코드만 간결하게 보여줘.`
+
+**모델 출력 원문**:
+
+```python
+class Node:
+    """이중 연결 리스트 노드"""
+    __slots__ = ('key', 'val', 'prev', 'next')
+
+    def __init__(self, key=0, val=0):
+        self.key = key
+        self.val = val
+        self.prev = None
+        self.next = None
+
+
+class LRUCache:
+    def __init__(self, capacity: int):
+        self.cap = capacity
+        self.map = {}                          # key → Node
+        # sentinel(가짜) 노드: prev/next 경계 처리를 단순화
+        self.head = Node()                     # HEAD (가장 최근 쪽)
+        self.tail = Node()                     # TAIL (가장 오래된 쪽)
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _remove(self, node: Node):
+        """리스트에서 노드를 분리"""
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add_front(self, node: Node):
+        """HEAD 바로 뒤에 노드 삽입 (가장 최근)"""
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+
+    def _move_to_front(self, node: Node):
+        self._remove(node)
+        self._add_front(node)
+
+    def get(self, key: int) -> int:
+        if key not in self.map:
+            return -1
+        node = self.map[key]
+        self._move_to_front(node)              # 접근 → 최근으로
+        return node.val
+
+    def put(self, key: int, value: int):
+        if key in self.map:
+            node = self.map[key]
+            node.val = value
+            self._move_to_front(node)
+            return
+
+        node = Node(key, value)
+        self.map[key] = node
+        self._add_front(node)
+
+        if len(self.map) > self.cap:
+            lru = self.tail.prev
+            self._remove(lru)
+            del self.map[lru.key]
+```
+
+</details>
+
+<details markdown="1">
+<summary><strong>3. 기사/건달 논리 추론 (think=true, 5,070토큰, 73.1 tok/s)</strong></summary>
+
+**프롬프트**: `A, B, C 세 사람이 각각 참말만 하는 기사 또는 거짓말만 하는 건달입니다. A가 '우리 중 적어도 한 명은 건달이다'라고 말했고, B가 'A와 나는 같은 종류다'라고 말했습니다. C는 아무 말도 하지 않았습니다. A와 B는 각각 기사인가요, 건달인가요? 논리적으로 답해주세요.`
+
+**모델 출력 원문** *(내부 Thinking 16,264자 후 최종 답변)*:
+
+> **1단계: A의 신분은 확정됩니다**
+> A가 건달이라고 가정해 봅시다. 그렇다면 A의 말 "우리 중 적어도 한 명은 건달이다"는 거짓이어야 합니다. 거짓이면 그 부정, 즉 "우리 중 건달이 아무도 없다(모두 기사다)"가 참입니다. 그런데 A 자신이 건달이라 가정했으므로 모순입니다.
+> **∴ A는 기사입니다.**
+>
+> **2단계: A의 말은 참이므로**
+> A가 기사이므로 "적어도 한 명은 건달"이 참입니다. A는 기사이므로, B와 C 중 적어도 한 명은 건달입니다.
+>
+> **3단계: B의 발화 검토**
+> B의 말: "A와 나는 같은 종류다"
+> - (경우 1) B가 기사인 경우: 발화가 참 → A도 기사. 모순 없음. C가 건달이면 성립 → `(A기사, B기사, C건달)`
+> - (경우 2) B가 건달인 경우: 발화가 거짓 → A와 B는 서로 다른 종류. 모순 없음 → `(A기사, B건달, C기사)`, `(A기사, B건달, C건달)`
+>
+> **결론**: A는 기사로 유일하게 확정되지만, B는 기사인지 건달인지 확정할 수 없습니다.
+
+| 경우 | A | B | C |
+| --- | --- | --- | --- |
+| 1 | 기사 | 기사 | 건달 |
+| 2 | 기사 | 건달 | 기사 |
+| 3 | 기사 | 건달 | 건달 |
+
+</details>
+
+<details markdown="1">
+<summary><strong>4. 병렬 툴 콜링 (think=false, 1.39초, 73.7 tok/s)</strong></summary>
+
+**프롬프트**: `판교 현재 날씨(섭씨) 확인해 주고, 2026년 12월 7일 일정도 같이 조회해 줘.` (제공 도구: `get_weather`, `calculate`, `search_calendar`)
+
+**모델 반환 `tool_calls` 원문**:
+
+```json
+[
+  {
+    "id": "srTE2RPZD1qsZCpssTd4eqGaKSvaaCKp",
+    "function": {
+      "index": 0,
+      "name": "get_weather",
+      "arguments": {
+        "city": "판교",
+        "unit": "celsius"
+      }
+    }
+  },
+  {
+    "id": "wpJULsMroSxzwrPXM7PG2NUFGAVfGADz",
+    "function": {
+      "index": 1,
+      "name": "search_calendar",
+      "arguments": {
+        "date": "2026-12-07"
+      }
+    }
+  }
+]
+```
+
+</details>
+
+<details markdown="1">
+<summary><strong>5. 32K 긴 컨텍스트 니들 검색 (24,687토큰 입력, 프리필 1,617.7 tok/s, 생성 65.7 tok/s)</strong></summary>
+
+**입력 구성**: 분산 시스템과 KV 캐시 관련 한국어 기술 문단을 300회 반복한 24,687토큰 문서의 정중앙에 아래 문장 한 줄을 삽입한 뒤 추출을 요청했습니다.
+
+`비밀 프로젝트 코드명은 'ORION-7492-SEOUL'이며, 최종 배포 담당자는 김준호(내선 8841)이다.`
+
+**모델 출력 원문**:
+
+> 요청하신 정보를 추출해 드리겠습니다.
+>
+> - **비밀 프로젝트 코드명:** ORION-7492-SEOUL
+> - **최종 배포 담당자:** 김준호 (내선 8841)
+
+</details>
+
 ## 마리오 스타일 2D 플랫포머 원샷 생성과 직접 플레이 {#mario}
 
 외부 라이브러리, 이미지, 폰트 없이 단일 `index.html`로 마리오 스타일 2D 횡스크롤 게임을 만드는 프롬프트를 `think=false`, `num_ctx=16384`, `num_predict=14000`, `temperature=0.4`로 실행했습니다.
@@ -150,6 +332,29 @@ Playwright가 캡처한 인게임 시작 화면(`02-start.png`)을 그대로 Qwe
 
 - **잘한 점**: 상단 HUD의 6개 항목(`점수: 0`, `코인: 0`, `목숨: 3`, `시간: 300`, `스테이지: 1`, `수정 동굴`)을 한 글자도 틀리지 않고 정확히 읽었습니다. 좌측 하단 주인공, 중앙 플랫폼의 붉은 적, 공중 코인과 물음표 블록, 바닥 구덩이도 정확히 묘사했습니다.
 - **아쉬운 점**: 화면 우측에 초록색 파이프가 이미 2개 있는데도, 개선점 항목에서 "파이프 등 다양한 지형 요소가 추가되면 좋겠다"고 답했습니다. 작은 텍스트 OCR은 뛰어났지만 화면 가장자리 오브젝트 인식을 놓쳤습니다.
+
+<details markdown="1">
+<summary><strong>비전 테스트 실제 출력 원문 보기 (347토큰, 73.3 tok/s)</strong></summary>
+
+> 1) **상단 HUD에 표시된 항목과 값**
+> - **점수:** 0
+> - **코인:** 0
+> - **목숨:** 3
+> - **시간:** 300
+> - **스테이지:** 1
+> - **우측 텍스트:** 수정 동굴 (현재 스테이지 이름으로 추정)
+>
+> 2) **화면 속 요소 묘사**
+> - **주인공:** 화면 좌측 하단에 있는 눈과 입이 있는 하얀색/하늘색의 작은 네모난 캐릭터입니다.
+> - **적:** 중앙 공중 플랫폼 위에 있는 눈이 달린 붉은색 타원형(버섯 모양)의 적입니다.
+> - **장애물:** 발판을 사이사이 끊어지게 하는 지형의 틈(구덩이)이 장애물로 작용합니다.
+> - **아이템:** 공중 블록 위와 위에 떠 있는 노란색 동전(코인)과, 물음표가 적힌 히트 블록이 있습니다.
+>
+> 3) **어색하거나 개선할 점**
+> - **배경과 전경의 간격 부족:** 배경의 산 봉우리들이 바닥(갈색 블록)과 딱 맞닿아 있어, 깊이감(원근감)이 부족하고 배경이 답답하게 느껴집니다.
+> - **단조로운 발판 디자인:** 지면과 공중의 발판이 모두 동일한 질감의 갈색 블록으로만 이루어져 있어 시각적 단조로움이 있으며, 벽이나pipe(파이프) 등 다양한 지형 요소가 추가되면 좋겠습니다.
+
+</details>
 
 ## 잘 안 될 때와 남은 과제 {#troubleshooting}
 
