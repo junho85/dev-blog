@@ -10,15 +10,15 @@ image: /assets/images/2026-12-17-kling45-climax-poster.jpg
 
 480p 초안(Draft)으로 7번(v1~v7) 시행착오를 거친 끝에 1080p 최종본(`1888×1072`, 24fps, 15.04초)을 확정했고, 720p 웹용(4.7MB)으로 경량화해 연재 소설 2화·연재 웹툰 2화 본문과 RPG 게임 허수아비 보스전 승리 컷신에 바로 재생되도록 넣었습니다.
 
-<video controls playsinline preload="metadata"
-  poster="/assets/images/2026-12-17-kling45-climax-poster.jpg"
-  style="width:100%;max-width:720px;border-radius:8px;margin:1.2rem 0;"
-  aria-label="Kling 4.5로 만든 바래지 않는 빛깔 제2화 허수아비 전투 15초 애니메이션 티저">
-  <source src="/assets/videos/2026-12-17-kling45-ep2-teaser.mp4" type="video/mp4">
-  브라우저에서 동영상을 지원하지 않으면 <a href="/assets/videos/2026-12-17-kling45-ep2-teaser.mp4">MP4 파일을 내려받아</a> 재생할 수 있습니다.
-</video>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;max-width:720px;border-radius:8px;margin:1.2rem 0;">
+  <iframe src="https://www.youtube.com/embed/IqvvXIzw0GU"
+    title="[바래지 않는 빛깔] 제2화 먹물 허수아비 전투 — 웹툰 4컷 → Kling 4.5 15초 애니메이션 티저"
+    loading="lazy" allowfullscreen
+    style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+</div>
 
-_최종 v7을 1080p로 확정한 뒤 720p(4.7MB)로 경량화한 15초 티저. 한국어 대사와 북·현악 배틀 BGM까지 Kling 4.5가 함께 생성했다._
+_최종 v7을 1080p로 확정해 YouTube에 올린 15초 티저. 한국어 대사와 북·현악 배틀 BGM까지 Kling 4.5가 함께 생성했다._
 
 > **이 영상과 음향은 Kling 4.5로 생성했습니다.** 입력 이미지는 직접 연재 중인 「바래지 않는 빛깔」 웹툰 2화의 말풍선 없는 원화 4컷을 2×2로 합쳐 사용했습니다.
 {: .prompt-info }
