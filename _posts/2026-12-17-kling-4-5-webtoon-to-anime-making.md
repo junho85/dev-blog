@@ -34,6 +34,20 @@ _최종 v7을 1080p로 확정해 YouTube에 올린 15초 티저. 한국어 대�
 3. `dynamic camera` 같은 추상어 대신 **샷마다 카메라 궤적을 하나씩**(추격 카메라, 180도 궤도 회전, 급속 줌아웃, 임팩트 프레임) 지정하고 BGM·한국어 대사를 명시해야 박진감이 살아납니다.
 4. 멀티패널 입력에서는 같은 괴물이 여러 컷에 나와 AI가 배경에 복제하는 일이 잦습니다. 프롬프트 최상단과 각 구간에 **개체 수 제약(`strictly ONE single scarecrow only`)**을 못 박아 해결했습니다.
 
+## 영상으로 보는 v1→v7 비교 제작기 {#making-video}
+
+아래 2분 35초 영상에서는 v1(고정 카메라)부터 v2(2×2 멀티패널), v3(카메라 궤적·BGM), v5(3연타·한국어 대사), v6(허수아비 2개 복제) vs v7(최종본)까지의 실제 비교 클립을 나레이션과 함께 확인할 수 있습니다.
+
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;max-width:720px;border-radius:8px;margin:1.2rem 0;">
+  <iframe src="https://www.youtube.com/embed/U2ULw1ssp20"
+    title="웹툰 4컷을 Kling 4.5로 15초 애니메이션으로 만들기 — Higgsfield API v1→v7 실전 제작기"
+    loading="lazy" allowfullscreen
+    style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+</div>
+
+_HyperFrames와 Gemini TTS로 정리한 v1→v7 실제 비교 제작기(2분 35초)._
+
 ## 사용한 도구와 구성 {#stack}
 
 | 역할 | 도구 | 용도 |
@@ -73,7 +87,7 @@ final_req = hf.submit(
 )
 ```
 
-이 워크플로 덕분에 7번(v1~v7)이나 프롬프트와 입력 컷을 고치면서도 초안 비용만 쓰고, 마지막 v7 한 번만 1080p로 확정할 수 있었습니다.
+이 과정 덕분에 7번(v1~v7)이나 프롬프트와 입력 컷을 고치면서도 초안 비용만 쓰고, 마지막 v7 한 번만 1080p로 확정할 수 있었습니다.
 
 ## 2단계. v1~v7 시행착오에서 얻은 5가지 노하우 {#iterations}
 
@@ -83,14 +97,14 @@ final_req = hf.submit(
 
 ### 멀티패널 만화 페이지 1장으로 전개하기 (v2) {#v2-multipanel}
 
-SNS에서 화제가 된 만화→애니메이션 영상들의 핵심은 **여러 컷이 배치된 만화 페이지 1장**을 `image_url`로 넣고(`end_image_url` 생략), 프롬프트에서 **"칸 테두리와 여백을 없애고 1→2→3→4컷 순서대로 풀스크린 16:9 샷으로 전개하라"**고 지시하는 것이었습니다.
+SNS에서 화제가 된 만화→애니메이션 영상들의 핵심은 **여러 컷이 배치된 만화 페이지 1장**을 `image_url`로 넣고(`end_image_url` 생략), 프롬프트에서 **"칸 테두리와 여백을 없애고 1→2→3→4컷 순서대로 16:9 전체 화면으로 전개하라"**고 지시하는 것이었습니다.
 
-새 그림을 그릴 필요도 없었습니다. 이미 만들어 둔 웹툰 2화의 말풍선 없는 원화 4컷을 `FFmpeg`로 `1920×1080` 2×2 스토리보드 1장으로 합쳐 넣자, **원작 수채화 화풍을 그대로 유지하면서 4개 구도가 전부 풀스크린 애니메이션으로 전환**되었습니다.
+새 그림을 그릴 필요도 없었습니다. 이미 만들어 둔 웹툰 2화의 말풍선 없는 원화 4컷을 `FFmpeg`로 `1920×1080` 2×2 스토리보드 1장으로 합쳐 넣자, **원작 수채화 화풍을 그대로 유지하면서 4개 구도가 전부 전체 화면 애니메이션으로 전환**되었습니다.
 
 ![Kling 4.5에 입력한 웹툰 2화 액션 4컷 스토리보드](/assets/images/2026-12-17-kling45-storyboard-4panel.jpg){: w="1280" h="720" }
 _Kling 4.5에 단일 image_url로 입력한 1920×1080 2×2 액션 스토리보드. 웹툰 2화 원화(duck2, cat2, spark2, stroke)를 FFmpeg로 합쳤다._
 
-### 액션 컷 교체와 '1샷 1카메라 궤적' + BGM (v3) {#v3-sakuga}
+### 액션 컷 교체와 '1샷 1카메라 궤적' + BGM (v3) {#v3-camera}
 
 v2에서도 여전히 움직임이 다소 얌전했습니다. 원인은 4컷 중 3컷이 정지 포즈였고, 프롬프트에 `dynamic camera` 같은 추상어만 적었기 때문입니다.
 
@@ -102,7 +116,7 @@ v2에서도 여전히 움직임이 다소 얌전했습니다. 원인은 4컷 중
   - 11.5~15초: `rapid dolly-out` + `brief black-and-white anime impact frame flash` (급속 줌아웃 + 임팩트 프레임)
 - **배경음악(BGM)**: `No background music`을 빼고, 한국 전통 북 소리와 오케스트라 현악이 어우러진 배틀 BGM이 11.5초 일격 타이밍에 터지도록 지정했습니다.
 
-이 변화 하나로 슬라이드쇼 같던 영상이 단번에 극장판 사쿠가(Sakuga) 수준으로 뛰었습니다.
+이 변화 하나로 단조롭던 영상이 단번에 극장판 액션 작화 수준으로 뛰었습니다.
 
 ### 컷 맥락 보정, 연속 공격, 한국어 대사 (v4~v6) {#v4-v6-dialogue}
 
@@ -114,7 +128,7 @@ v3부터는 움직임이 살아났지만, 세부 연출에서 세 가지를 더 
 
 ### 멀티패널 입력의 함정 — 괴물 복제 막기 (v7) {#v7-continuity}
 
-4컷 중 3컷에 허수아비가 등장하다 보니, v6에서는 샷이 전환되는 과정에서 배경에 허수아비가 **2개로 복제**되는 현상이 생겼습니다. 프롬프트 최상단과 각 구간에 **`CRITICAL CONTINUITY: strictly ONE single scarecrow only, NEVER two scarecrows`** 제약을 못 박은 v7에서 0번 프레임부터 격자 없이 풀스크린으로 시작하며 허수아비 1개만 깔끔하게 등장하는 최종 베스트 테이크를 얻었습니다.
+4컷 중 3컷에 허수아비가 등장하다 보니, v6에서는 샷이 전환되는 과정에서 배경에 허수아비가 **2개로 복제**되는 현상이 생겼습니다. 프롬프트 최상단과 각 구간에 **`CRITICAL CONTINUITY: strictly ONE single scarecrow only, NEVER two scarecrows`** 제약을 못 박은 v7에서 첫 프레임부터 격자 없이 전체 화면으로 시작하며 허수아비 1개만 깔끔하게 등장하는 최종 베스트 테이크를 얻었습니다.
 
 ![v7 최종 초안 6개 주요 시점 프레임](/assets/images/2026-12-17-kling45-v7-6shots.jpg){: w="1080" h="408" }
 _v7 초안에서 뽑은 6개 시점 프레임. 3연타 회피, 누리 등 뒤 추격 카메라, 삿갓 파괴, 붓끝 점화, 붉은 일격, 먹물 소멸까지 허수아비 1개로 일관되게 이어진다._
@@ -138,8 +152,16 @@ _13초 지점에서 추출한 최종 클라이맥스 포스터 프레임. 웹 �
 - **Higgsfield API `400 Bad Request` (`Additional properties are not allowed` / required property)**: Kling 4.5 엔드포인트의 정확한 파라미터 이름은 끝 프레임이 `end_image_url`(`last_image_url`·`last_frame_url` 아님)이고, `finalize-draft`는 `draft_id`(`draft_request_id` 아님)입니다.
 - **0번 프레임에 4분할 격자가 잠깐 보일 때**: 프롬프트 맨 앞에 `Immediately start full-screen from frame 0—never show the 2x2 comic grid or panel borders`를 명시하면 첫 프레임부터 바로 풀스크린 샷으로 시작합니다.
 - **멀티패널 입력에서 같은 캐릭터·괴물이 2개 나올 때**: 여러 컷에 같은 대상이 반복 등장하면 AI가 두 개체로 오인합니다. 프롬프트 최상단과 각 타임코드 구간에 `strictly ONE single <대상> only`를 반복 명시해야 안정적입니다.
-- **모바일에서 영상 로딩이 느릴 때**: 1080p 원본(63MB) 대신 `scale=1280:-2`, `-crf 28`, `-movflags +faststart`로 5MB 이하 720p 버전을 만들고 `<video preload="metadata">`와 포스터 이미지를 함께 두면 페이지 초기 로딩에 부담이 없습니다.
+- **모바일에서 영상 로딩이 느릴 때**: 1080p 원본(63MB) 대신 `scale=1280:-2`, `-crf 28`, `-movflags +faststart`로 5MB 이하 720p 버전을 만들고 `<video preload="metadata">`와 포스터 이미지를 함께 두면 페이지 초기 로딩에 부담이 없습니다. 블로그에는 YouTube 1080p 임베드를 쓰고, 게임 컷신·소설·웹툰 안에서는 자동재생·종료 시점 제어와 화면 통일감을 위해 4.7MB 직접 `<video>`를 유지했습니다.
 
 ## 마치며 {#wrap-up}
 
 재미있는 부수 효과도 있었습니다. 15초 애니메이션을 여러 번 돌려 보며 디렉팅하다 보니, 거꾸로 **원작 소설과 웹툰 2화의 전투 장면에서 아쉬운 점**(허수아비의 3연속 공격, 누리 특유의 `"~냐!"` 말투, 하늘의 절박한 외침)이 눈에 들어와 장편 소설 2화와 웹툰 2화 대사·연출까지 함께 다듬게 되었습니다. 게임 → 소설 → 웹툰 → 애니메이션이 서로 피드백을 주고받으며 하나의 세계관이 살아 움직이는 흥미로운 경험이었습니다.
+
+## 참고 자료 {#references}
+
+- [완성된 15초 애니메이션 티저 (YouTube 1080p, June Kim Apps)](https://youtu.be/IqvvXIzw0GU)
+- [v1→v7 비교 제작기 설명 영상 (YouTube 1080p, June Kim World)](https://youtu.be/U2ULw1ssp20)
+- [바래지 않는 빛깔 RPG 게임](https://apps.junho85.pe.kr/unfading-colors/)
+- [바래지 않는 빛깔 연재 소설 제2화](https://apps.junho85.pe.kr/unfading-colors/novel.html#ep2)
+- [바래지 않는 빛깔 연재 웹툰 제2화](https://apps.junho85.pe.kr/unfading-colors/comic.html?edition=serial&ep=2)
