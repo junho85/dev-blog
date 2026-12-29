@@ -12,6 +12,16 @@ AI 에이전트 다음은 뭘까요. 저는 메타버스가 다시 올 것 같�
 
 만들면서 알게 된 것들과 아직 어려운 부분을 정리해 봅니다.
 
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;max-width:720px;border-radius:8px;margin:1.2rem 0;">
+  <iframe src="https://www.youtube.com/embed/cMebCSzBqvA"
+    title="판교역을 3D로 옮겨 날아다녀 봤습니다 - 동네 한 바퀴 3D 만들기"
+    loading="lazy" allowfullscreen
+    style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+</div>
+
+_동네를 만드는 과정과 놀거리를 1분 17초로 정리한 영상_
+
 ## 요약 {#tldr}
 
 1. 공개된 지도와 고도 자료가 있고 코드는 AI 코딩 에이전트가 써 주니, 혼자서도 **동네 108곳**을 만들 수 있었습니다
